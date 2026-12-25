@@ -23,6 +23,8 @@
   },
   "homepage": "https://github.com/Jayakrishnank2001/chat-backend-postgres-firebase#readme",
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@prisma/adapter-neon": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -34,7 +36,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
-    "prisma": "^8.0.1",
+    "prisma": "^7.10.1",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   }
