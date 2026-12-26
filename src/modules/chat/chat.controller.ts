@@ -2,9 +2,15 @@ import { type Request, type Response } from "express";
 import { z } from "zod";
 import { chatService } from "./chat.service.js";
 
-const createChatSchema = z.object({
-  userIds: z.array(z.string().uuid()).length(2, "Exactly two user IDs are required"),
-});
+const createChatSchema = z
+  .object({
+    userAId: z.uuid(),
+    userBId: z.uuid(),
+  })
+  .refine((data) => data.userAId !== data.userBId, {
+    message: "userAId and userBId must be different",
+    path: ["userBId"],
+  });
 
 export class ChatController {
   async createOrGetChat(req: Request, res: Response): Promise<void> {
@@ -19,40 +25,17 @@ export class ChatController {
       return;
     }
 
-    const { userIds } = parseResult.data;
+    const { userAId, userBId } = parseResult.data;
 
-    try {
-      const { chat, isNew } = await chatService.createOrGetOneToOneChat({
-        userIds,
-      });
+    const { chat, isNew } = await chatService.createOrGetOneToOneChat({
+      userIds: [userAId, userBId],
+    });
 
-      if (isNew) {
-        res.status(201).json({
-          success: true,
-          message: "Chat created successfully",
-          data: chat,
-        });
-      } else {
-        res.status(200).json({
-          success: true,
-          message: "Chat already exists",
-          data: chat,
-        });
-      }
-    } catch (error) {
-      if (error instanceof Error) {
-        res.status(400).json({
-          success: false,
-          message: error.message,
-        });
-        return;
-      }
-
-      res.status(500).json({
-        success: false,
-        message: "Internal server error",
-      });
-    }
+    res.status(isNew ? 201 : 200).json({
+      success: true,
+      message: isNew ? "Chat created successfully" : "Chat already exists",
+      data: chat,
+    });
   }
 }
 

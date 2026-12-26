@@ -84,6 +84,17 @@ export class MessageController {
 
     res.status(200).json({ success: true, data: result });
   }
+
+  async deleteMessage(req: Request<MessageParams>, res: Response): Promise<void> {
+    const { chatId, messageId } = req.params;
+    const { senderId } = req.body ?? {};
+
+    if (!isNonEmptyString(senderId)) return badRequest(res, "Valid senderId is required");
+
+    const result = await messageService.deleteMessage(chatId, messageId, senderId);
+
+    res.status(200).json({ success: true, data: result });
+  }
 }
 
 export const messageController = new MessageController();

@@ -12,6 +12,7 @@ router.get("/:chatId/messages", messageController.getMessages);
 router.post("/:chatId/message/:messageId/read", messageController.markMessageRead);
 router.post("/:chatId/lastseen", messageController.updateLastSeen);
 router.patch("/:chatId/message/:messageId", messageController.editMessage);
+router.delete("/:chatId/message/:messageId", messageController.deleteMessage);
 
 router.post("/group/create", groupController.createGroup);
 router.post("/:chatId/members", groupController.addMembers);
