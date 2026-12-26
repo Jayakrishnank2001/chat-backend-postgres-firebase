@@ -70,3 +70,41 @@ export const sendMessageService = async ({
     createdAt: messageData?.createdAt?.toDate().toISOString(),
   };
 };
+
+export const getMessagesService = async (
+  chatId: string,
+  limit: number = 50
+) => {
+  // 1. Check whether the chat exists in PostgreSQL
+  const chat = await prisma.chat.findUnique({
+    where: { id: chatId },
+  });
+
+  if (!chat) {
+    throw createError("Chat not found", 404);
+  }
+
+  // 2. Fetch messages from Firestore
+  const messagesSnapshot = await firestore
+    .collection("chats")
+    .doc(chatId)
+    .collection("messages")
+    .orderBy("createdAt", "asc")
+    .limit(limit)
+    .get();
+
+  // 3. Format the messages
+  const messages = messagesSnapshot.docs.map((doc) => {
+    const data = doc.data();
+
+    return {
+      messageId: doc.id,
+      senderId: data.senderId,
+      text: data.text,
+      createdAt: data.createdAt?.toDate().toISOString() ?? null,
+      readBy: data.readBy ?? [],
+    };
+  });
+
+  return messages;
+};

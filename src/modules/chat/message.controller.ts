@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { sendMessageService } from "./message.service.js";
+import { sendMessageService, getMessagesService } from "./message.service.js";
 
 interface SendMessageBody {
   senderId: string;
@@ -41,6 +41,42 @@ export const sendMessage = async (
       success: true,
       message: "Message sent successfully",
       data: message,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMessages = async (
+  req: Request<{ chatId: string }>,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { chatId } = req.params;
+
+    const limitParam = req.query.limit;
+    const limit = limitParam === undefined ? 50 : Number(limitParam);
+
+    if (
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Limit must be an integer between 1 and 100",
+      });
+      return;
+    }
+
+    const messages = await getMessagesService(chatId, limit);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        messages,
+      },
     });
   } catch (error) {
     next(error);
