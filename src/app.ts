@@ -3,6 +3,7 @@ import cors from "cors";
 
 import notFoundHandler from "./middleware/not-found.middleware.js";
 import errorHandler from "./middleware/error.middleware.js";
+import chatRoutes from "./modules/chat/chat.routes.js";
 
 const app: Application = express();
 
@@ -19,6 +20,9 @@ app.get("/api/health", (_req: Request, res: Response) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Chat routes
+app.use("/api/chat", chatRoutes);
 
 // 404 handler
 app.use(notFoundHandler);
