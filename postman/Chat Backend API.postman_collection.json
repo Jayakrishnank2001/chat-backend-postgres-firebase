@@ -1,0 +1,410 @@
+{
+  "info": {
+    "_postman_id": "1c344585-cab3-4dee-95fb-ed00b58a8c77",
+    "name": "Chat Backend API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "32959949"
+  },
+  "item": [
+    {
+      "name": "Direct Chat",
+      "item": [
+        {
+          "name": "Create or Get Chat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Chat created or retrieved successfully\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "    pm.expect(response.success).to.eql(true);\r",
+                  "});\r",
+                  "\r",
+                  "if (response.success && response.data?.id) {\r",
+                  "    pm.environment.set(\"chatId\", response.data.id);\r",
+                  "    console.log(\"Saved chatId:\", response.data.id);\r",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"userAId\": \"{{userAId}}\",\r\n  \"userBId\": \"{{userBId}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "create"
+              ]
+            },
+            "description": "## Create Chat\n\nCreates a chat between two users.\n\n### Request\n\n- **Method:** `POST`\n    \n- **Endpoint:** `{{baseUrl}}/chat/create`\n    \n\n### Request Body\n\nSend a JSON object containing both user identifiers:\n\n``` json\n{\n  \"userAId\": \"{{userAId}}\",\n  \"userBId\": \"{{userBId}}\"\n}\n\n ```\n\n| Field | Type | Required | Description |\n| --- | --- | --- | --- |\n| `userAId` | String | Yes | Identifier of the first user. |\n| `userBId` | String | Yes | Identifier of the second user. |"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "item": [
+        {
+          "name": "Send Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Message sent successfully\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "    pm.expect(response.success).to.eql(true);\r",
+                  "});\r",
+                  "\r",
+                  "if (response.success && response.data?.messageId) {\r",
+                  "    pm.environment.set(\"messageId\", response.data.messageId);\r",
+                  "    console.log(\"Saved messageId:\", response.data.messageId);\r",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"senderId\": \"{{userAId}}\",\r\n  \"text\": \"Hello! This is a test message.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/{{chatId}}/message/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "{{chatId}}",
+                "message",
+                "send"
+              ]
+            },
+            "description": "## Send Message\n\nSends a message to a specific chat.\n\n### Request\n\n- **Method:** `POST`\n    \n- **Endpoint:** `{{baseUrl}}/chat/{{chatId}}/message/send`\n    \n\n### Path Parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `chatId` | Yes | Identifier of the chat where the message will be sent. |\n\n### Request Body\n\nSend a JSON object with the following fields:\n\n``` json\n{\n  \"senderId\": \"{{userAId}}\",\n  \"text\": \"Hello! This is a test message.\"\n}\n\n ```\n\n| Field | Required | Description |\n| --- | --- | --- |\n| `senderId` | Yes | Identifier of the user sending the message. |\n| `text` | Yes | Content of the message. |\n\nSet the `Content-Type` header to `application/json`."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/chat/{{chatId}}/messages?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "{{chatId}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "## Get Chat Messages\n\nRetrieves messages from a specific chat.\n\n### Request\n\n- **Method:** `GET`\n    \n- **Endpoint:** `{{baseUrl}}/chat/{{chatId}}/messages`\n    \n- **Query parameters:**\n    \n    - `limit` — Maximum number of messages to return. The current request uses `50`.\n        \n- **Path parameters:**\n    \n    - `chatId` — Identifier of the chat whose messages should be retrieved."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark Message Read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"userId\": \"{{userBId}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/{{chatId}}/message/{{messageId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "{{chatId}}",
+                "message",
+                "{{messageId}}",
+                "read"
+              ]
+            },
+            "description": "## Mark a Chat Message as Read\n\nMarks the specified message in a chat as read for a user.\n\n### Request\n\n- **Method:** `POST`\n    \n- **Endpoint:** `{{baseUrl}}/chat/{{chatId}}/message/{{messageId}}/read`\n    \n\n#### Path Parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `chatId` | Yes | Identifier of the chat containing the message. |\n| `messageId` | Yes | Identifier of the message to mark as read. |\n\n#### Request Body\n\nContent type: `application/json`\n\n``` json\n{\n  \"userId\": \"{{userBId}}\"\n}\n\n ```\n\n| Field | Required | Description |\n| --- | --- | --- |\n| `userId` | Yes | Identifier of the user for whom the message is being marked as read. |"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Last Seen Message",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"userId\": \"{{userBId}}\",\r\n  \"messageId\": \"{{messageId}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/{{chatId}}/lastseen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "{{chatId}}",
+                "lastseen"
+              ]
+            },
+            "description": "## Mark Chat Messages as Seen\n\nMarks a specific message in a chat as seen by a user.\n\n### Request\n\n- **Method:** `POST`\n    \n- **Endpoint:** `{{baseUrl}}/chat/{{chatId}}/lastseen`\n    \n\n#### Path Parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `chatId` | Yes | Identifier of the chat. |\n\n#### Request Body\n\nSend a JSON object containing:\n\n``` json\n{\n  \"userId\": \"{{userBId}}\",\n  \"messageId\": \"{{messageId}}\"\n}\n\n ```\n\n| Field | Required | Description |\n| --- | --- | --- |\n| `userId` | Yes | Identifier of the user marking the message as seen. |\n| `messageId` | Yes | Identifier of the message being marked as seen. |\n\nSet the `Content-Type` header to `application/json`."
+          },
+          "response": []
+        },
+        {
+          "name": "Edit Message",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"senderId\": \"{{userAId}}\",\r\n  \"text\": \"This message has been edited.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/{{chatId}}/message/{{messageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "{{chatId}}",
+                "message",
+                "{{messageId}}"
+              ]
+            },
+            "description": "## Edit Chat Message\n\nUpdates the content of an existing chat message.\n\n### Request\n\n- **Method:** `PATCH`\n    \n- **URL:** `{{baseUrl}}/chat/{{chatId}}/message/{{messageId}}`\n    \n\n#### Path Parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `chatId` | Yes | Identifier of the chat containing the message. |\n| `messageId` | Yes | Identifier of the message to update. |\n\n#### Request Body\n\nSend a JSON object with the fields to update:\n\n``` json\n{\n  \"senderId\": \"{{userAId}}\",\n  \"text\": \"This message has been edited.\"\n}\n\n ```\n\n| Field | Required | Description |\n| --- | --- | --- |\n| `senderId` | Yes | Identifier of the message sender. |\n| `text` | Yes | Updated message content. |\n\nSet the `Content-Type` header to `application/json`."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Message",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"senderId\": \"{{userAId}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/{{chatId}}/message/{{messageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "{{chatId}}",
+                "message",
+                "{{messageId}}"
+              ]
+            },
+            "description": "## Delete a Chat Message\n\nDeletes a specific message from a chat.\n\n### Request\n\n- **Method:** `DELETE`\n    \n- **Endpoint:** `{{baseUrl}}/chat/{{chatId}}/message/{{messageId}}`\n    \n\n### Path Parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `chatId` | Yes | Identifier of the chat containing the message. |\n| `messageId` | Yes | Identifier of the message to delete. |\n\n### Request Body\n\nThe request uses a raw JSON body:\n\n``` json\n{\n  \"senderId\": \"{{userAId}}\"\n}\n\n ```\n\n| Field | Required | Description |\n| --- | --- | --- |\n| `senderId` | Yes | Identifier of the user who sent the message. |"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Group Chat",
+      "item": [
+        {
+          "name": "Create Group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Group created successfully\", function () {\r",
+                  "    pm.expect(response.success).to.eql(true);\r",
+                  "});\r",
+                  "\r",
+                  "if (response.success && response.data?.chatId) {\r",
+                  "    pm.environment.set(\"groupChatId\", response.data.chatId);\r",
+                  "    console.log(\"Saved groupChatId:\", response.data.chatId);\r",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Assignment Test Group\",\r\n  \"creatorId\": \"{{userAId}}\",\r\n  \"memberIds\": [\r\n    \"{{userBId}}\",\r\n    \"{{userCId}}\"\r\n  ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/group/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "group",
+                "create"
+              ]
+            },
+            "description": "## Create a Group Chat\n\nCreates a new group chat with the specified name, creator, and initial members.\n\n### Request\n\n- **Method:** `POST`\n    \n- **Endpoint:** `{{baseUrl}}/chat/group/create`\n    \n\n### Request Body\n\nSend a JSON payload:\n\n``` json\n{\n  \"name\": \"string\",\n  \"creatorId\": \"string\",\n  \"memberIds\": [\"string\"]\n}\n\n ```\n\n| Field | Type | Required | Description |\n| --- | --- | --- | --- |\n| `name` | string | Yes | Name of the group chat. |\n| `creatorId` | string | Yes | Identifier of the user creating the group. |\n| `memberIds` | array of strings | Yes | Identifiers of the users to add as initial members. |"
+          },
+          "response": []
+        },
+        {
+          "name": "Add Members",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"requesterId\": \"{{userAId}}\",\r\n  \"memberIds\": [\r\n    \"{{newMemberId}}\"\r\n  ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/{{groupChatId}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "{{groupChatId}}",
+                "members"
+              ]
+            },
+            "description": "## Add Members to a Group Chat\n\nAdds one or more members to the specified group chat.\n\n### Request\n\n- **Method:** `POST`\n    \n- **Endpoint:** `{{baseUrl}}/chat/{{groupChatId}}/members`\n    \n\n#### Path Parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `groupChatId` | Yes | Identifier of the group chat to which members will be added. |\n\n#### Request Body\n\nSend a JSON object containing the requester and the members to add:\n\n``` json\n{\n  \"requesterId\": \"{{userAId}}\",\n  \"memberIds\": [\n    \"{{newMemberId}}\"\n  ]\n}\n\n ```\n\n| Field | Type | Required | Description |\n| --- | --- | --- | --- |\n| `requesterId` | String | Yes | Identifier of the user requesting the membership change. |\n| `memberIds` | Array of strings | Yes | Identifiers of the users to add to the group chat. |"
+          },
+          "response": []
+        },
+        {
+          "name": "Remove Member",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"requesterId\": \"{{userAId}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/chat/{{groupChatId}}/members/{{userBId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat",
+                "{{groupChatId}}",
+                "members",
+                "{{userBId}}"
+              ]
+            },
+            "description": "## Remove a Group Chat Member\n\nRemoves a user from a group chat. The request must be authorized by the requesting user.\n\n### Request\n\n- **Method:** `DELETE`\n    \n- **Endpoint:** `{{baseUrl}}/chat/{{groupChatId}}/members/{{userBId}}`\n    \n\n#### Path Parameters\n\n| Parameter | Description |\n| --- | --- |\n| `groupChatId` | Identifier of the group chat. |\n| `userBId` | Identifier of the user to remove from the group chat. |\n\n#### Request Body\n\nSend a JSON body containing the requester’s identifier:\n\n``` json\n{\n  \"requesterId\": \"{{userAId}}\"\n}\n\n ```\n\n| Field | Description |\n| --- | --- |\n| `requesterId` | Identifier of the user requesting the removal. |"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "item": [
+        {
+          "name": "List User Chats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{userAId}}/chats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "{{userAId}}",
+                "chats"
+              ]
+            },
+            "description": "## Get User Chats\n\nRetrieves the chats associated with a specific user.\n\n### Request\n\n- **Method:** `GET`\n    \n- **Endpoint:** `{{baseUrl}}/user/{{userAId}}/chats`\n    \n\n### Path Parameters\n\n| Parameter | Required | Description |\n| --- | --- | --- |\n| `userAId` | Yes | Identifier of the user whose chats should be retrieved. |"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
