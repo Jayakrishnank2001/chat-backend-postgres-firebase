@@ -30,7 +30,32 @@ export class GroupController {
     });
 
     res.status(201).json({ success: true, data: group });
-  }
+    }
+    
+    async addMembers(req: Request<{ chatId: string }>, res: Response): Promise<void> {
+        const { chatId } = req.params;
+        const { requesterId, memberIds } = (req.body ?? {}) as {
+            requesterId?: unknown;
+            memberIds?: unknown;
+        };
+
+        if (
+            typeof requesterId !== "string" ||
+            !Array.isArray(memberIds) ||
+            memberIds.length === 0 ||
+            !memberIds.every((id): id is string => typeof id === "string")
+        ) {
+            res.status(400).json({
+                success: false,
+                message: "Valid requesterId and memberIds are required",
+            });
+            return;
+        }
+
+        const result = await groupService.addMembers(chatId, requesterId, memberIds);
+
+        res.status(200).json({ success: true, data: result });
+    }
 }
 
 export const groupController = new GroupController();

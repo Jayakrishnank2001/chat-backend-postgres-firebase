@@ -23,6 +23,14 @@ const seedUsers = async (): Promise<void> => {
         name: "Alex Smith",
         email: "alex@example.com",
       },
+      {
+        name: "David",
+        email: "david@example.com"
+      },
+      {
+        name: "Emma",
+        email: "emma@example.com"
+      },
     ];
 
     for (const user of users) {

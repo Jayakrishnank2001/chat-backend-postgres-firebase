@@ -13,5 +13,6 @@ router.post("/:chatId/message/:messageId/read", messageController.markMessageRea
 router.post("/:chatId/lastseen", messageController.updateLastSeen);
 
 router.post("/group/create", groupController.createGroup);
+router.post("/:chatId/members", groupController.addMembers);
 
 export default router;

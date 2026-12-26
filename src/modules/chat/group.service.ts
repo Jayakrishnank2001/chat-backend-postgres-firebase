@@ -56,7 +56,101 @@ export class GroupService {
       type: chat.type,
       members: chat.members,
     };
-  }
+    }
+    
+    async addMembers(chatId: string, requesterId: string, memberIds: string[]) {
+        // Check whether the chat exists and is a group
+        const chat = await prisma.chat.findUnique({
+            where: { id: chatId },
+            select: {
+                id: true,
+                type: true,
+            },
+        });
+
+        if (!chat) {
+            throw createError("Chat not found", 404);
+        }
+
+        if (chat.type !== ChatType.GROUP) {
+            throw createError("Members can only be added to group chats", 400);
+        }
+
+        // Check whether the requester is an admin
+        const requester = await prisma.chatMember.findUnique({
+            where: {
+                chatId_userId: {
+                    chatId,
+                    userId: requesterId,
+                },
+            },
+        });
+
+        if (!requester || requester.role !== ChatMemberRole.ADMIN) {
+            throw createError("Only group admins can add members", 403);
+        }
+
+        // Remove duplicate IDs
+        const uniqueMemberIds = [...new Set(memberIds)];
+
+        // Check which users already belong to the group
+        const existingMembers = await prisma.chatMember.findMany({
+            where: {
+                chatId,
+                userId: { in: uniqueMemberIds },
+            },
+            select: {
+                userId: true,
+            },
+        });
+
+        const existingMemberIds = new Set(
+            existingMembers.map((member) => member.userId),
+        );
+
+        const newMemberIds = uniqueMemberIds.filter(
+            (id) => !existingMemberIds.has(id),
+        );
+
+        // Validate that all new users exist
+        const users = await prisma.user.findMany({
+            where: {
+                id: { in: newMemberIds },
+            },
+            select: {
+                id: true,
+            },
+        });
+
+        if (users.length !== newMemberIds.length) {
+            throw createError("One or more users were not found", 404);
+        }
+
+        // Add new members with MEMBER role
+        if (newMemberIds.length > 0) {
+            await prisma.chatMember.createMany({
+                data: newMemberIds.map((userId) => ({
+                    chatId,
+                    userId,
+                    role: ChatMemberRole.MEMBER,
+                })),
+            });
+        }
+
+        // Fetch updated group members
+        const members = await prisma.chatMember.findMany({
+            where: { chatId },
+            select: {
+                userId: true,
+                role: true,
+            },
+        });
+
+        return {
+            chatId,
+            members,
+        };
+    }
 }
 
 export const groupService = new GroupService();
