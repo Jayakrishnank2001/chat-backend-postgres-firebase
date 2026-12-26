@@ -1,6 +1,9 @@
 import { prisma } from "../../config/database.js";
 import { ChatType } from "../../generated/prisma/enums.js";
 
+const createError = (message: string, statusCode: number) =>
+  Object.assign(new Error(message), { statusCode });
+
 export interface CreateChatInput {
   userIds: string[];
 }
@@ -20,14 +23,14 @@ export class ChatService {
     userIds,
   }: CreateChatInput): Promise<{ chat: ChatOutput; isNew: boolean }> {
     if (!userIds || userIds.length !== 2) {
-      throw new Error("Exactly two user IDs are required for a one-to-one chat");
+      throw createError("Exactly two user IDs are required for a one-to-one chat", 400);
     }
 
     const userAId = userIds[0];
     const userBId = userIds[1];
 
     if (!userAId || !userBId) {
-      throw new Error("Both user IDs must be valid strings");
+      throw createError("Both user IDs must be valid strings", 400);
     }
 
     // Validate that both users exist
@@ -37,10 +40,10 @@ export class ChatService {
     ]);
 
     if (!userA) {
-      throw new Error(`User with ID ${userAId} not found`);
+      throw createError(`User with ID ${userAId} not found`, 404);
     }
     if (!userB) {
-      throw new Error(`User with ID ${userBId} not found`);
+      throw createError(`User with ID ${userBId} not found`, 404);
     }
 
     // Check whether a direct chat already exists between these two users

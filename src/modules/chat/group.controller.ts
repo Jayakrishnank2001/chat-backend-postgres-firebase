@@ -29,7 +29,11 @@ export class GroupController {
       memberIds,
     });
 
-    res.status(201).json({ success: true, data: group });
+    res.status(201).json({
+      success: true,
+      message: "Group created successfully",
+      data: group,
+    });
     }
     
     async addMembers(req: Request<{ chatId: string }>, res: Response): Promise<void> {
@@ -54,7 +58,11 @@ export class GroupController {
 
         const result = await groupService.addMembers(chatId, requesterId, memberIds);
 
-        res.status(200).json({ success: true, data: result });
+        res.status(200).json({
+          success: true,
+          message: "Members added successfully",
+          data: result,
+        });
     }
 
     async removeMember(req: Request<{ chatId: string; userId: string }>, res: Response): Promise<void> {
@@ -71,7 +79,11 @@ export class GroupController {
 
         const result = await groupService.removeMember(chatId, requesterId, userId);
 
-        res.status(200).json({ success: true, data: result });
+        res.status(200).json({
+          success: true,
+          message: "Member removed successfully",
+          data: result,
+        });
     }
 }
 

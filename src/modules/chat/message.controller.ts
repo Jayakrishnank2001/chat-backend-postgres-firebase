@@ -82,7 +82,11 @@ export class MessageController {
 
     const result = await messageService.editMessage(chatId, messageId, senderId, text);
 
-    res.status(200).json({ success: true, data: result });
+    res.status(200).json({
+      success: true,
+      message: "Message edited successfully",
+      data: result,
+    });
   }
 
   async deleteMessage(req: Request<MessageParams>, res: Response): Promise<void> {
@@ -93,7 +97,11 @@ export class MessageController {
 
     const result = await messageService.deleteMessage(chatId, messageId, senderId);
 
-    res.status(200).json({ success: true, data: result });
+    res.status(200).json({
+      success: true,
+      message: "Message deleted successfully",
+      data: result,
+    });
   }
 }
 
