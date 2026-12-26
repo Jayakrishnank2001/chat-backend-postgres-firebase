@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { sendMessageService, getMessagesService, markMessageReadService } from "./message.service.js";
+import { sendMessageService, getMessagesService, markMessageReadService, updateLastSeenService } from "./message.service.js";
 
 interface SendMessageBody {
   senderId: string;
@@ -113,6 +113,51 @@ export const markMessageRead = async (
     res.status(200).json({
       success: true,
       message: "Message marked as read successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateLastSeen = async (
+  req: Request<
+    { chatId: string },
+    unknown,
+    { userId: string; messageId: string }
+  >,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { chatId } = req.params;
+    const { userId, messageId } = req.body;
+
+    if (typeof userId !== "string" || !userId.trim()) {
+      res.status(400).json({
+        success: false,
+        message: "userId is required",
+      });
+      return;
+    }
+
+    if (typeof messageId !== "string" || !messageId.trim()) {
+      res.status(400).json({
+        success: false,
+        message: "messageId is required",
+      });
+      return;
+    }
+
+    const result = await updateLastSeenService(
+      chatId,
+      userId,
+      messageId
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Last seen message updated successfully",
       data: result,
     });
   } catch (error) {

@@ -165,3 +165,68 @@ export const markMessageReadService = async (
     readBy: messageData?.readBy ?? [],
   };
 };
+
+export const updateLastSeenService = async (
+  chatId: string,
+  userId: string,
+  messageId: string
+) => {
+  // 1. Verify that the chat exists in PostgreSQL
+  const chat = await prisma.chat.findUnique({
+    where: { id: chatId },
+  });
+
+  if (!chat) {
+    throw createError("Chat not found", 404);
+  }
+
+  // 2. Verify that the user belongs to this chat
+  const membership = await prisma.chatMember.findUnique({
+    where: {
+      chatId_userId: {
+        chatId,
+        userId,
+      },
+    },
+  });
+
+  if (!membership) {
+    throw createError("User is not a member of this chat", 403);
+  }
+
+  // 3. Verify that the message exists in this chat
+  const messageRef = firestore
+    .collection("chats")
+    .doc(chatId)
+    .collection("messages")
+    .doc(messageId);
+
+  const messageSnapshot = await messageRef.get();
+
+  if (!messageSnapshot.exists) {
+    throw createError("Message not found", 404);
+  }
+
+  // 4. Update the user's last-seen message in Firestore
+  const chatRef = firestore.collection("chats").doc(chatId);
+
+  await chatRef.set(
+    {
+      lastSeen: {
+        [userId]: messageId,
+      },
+    },
+    { merge: true }
+  );
+
+  // 5. Return updated last-seen information
+  const updatedChat = await chatRef.get();
+  const chatData = updatedChat.data();
+
+  return {
+    chatId,
+    userId,
+    lastSeenMessageId: messageId,
+    lastSeen: chatData?.lastSeen ?? {},
+  };
+};
