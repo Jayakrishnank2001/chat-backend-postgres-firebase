@@ -151,6 +151,83 @@ export class GroupService {
             members,
         };
     }
+
+    async removeMember(chatId: string, requesterId: string, userId: string) {
+        // Check whether the chat exists
+        const chat = await prisma.chat.findUnique({
+            where: { id: chatId },
+            select: {
+                id: true,
+                type: true,
+            },
+        });
+
+        if (!chat) {
+            throw createError("Chat not found", 404);
+        }
+
+        if (chat.type !== ChatType.GROUP) {
+            throw createError("Members can only be removed from group chats", 400);
+        }
+
+        // Verify requester is an admin
+        const requester = await prisma.chatMember.findUnique({
+            where: {
+                chatId_userId: {
+                    chatId,
+                    userId: requesterId,
+                },
+            },
+        });
+
+        if (!requester || requester.role !== ChatMemberRole.ADMIN) {
+            throw createError("Only group admins can remove members", 403);
+        }
+
+        // Prevent admins from removing themselves
+        if (requesterId === userId) {
+            throw createError("Admins cannot remove themselves", 400);
+        }
+
+        // Check whether the target user belongs to the group
+        const targetMember = await prisma.chatMember.findUnique({
+            where: {
+                chatId_userId: {
+                    chatId,
+                    userId,
+                },
+            },
+        });
+
+        if (!targetMember) {
+            throw createError("User is not a member of this group", 404);
+        }
+
+        // Remove the member
+        await prisma.chatMember.delete({
+            where: {
+                chatId_userId: {
+                    chatId,
+                    userId,
+                },
+            },
+        });
+
+        // Fetch remaining members
+        const members = await prisma.chatMember.findMany({
+            where: { chatId },
+            select: {
+                userId: true,
+                role: true,
+            },
+        });
+
+        return {
+            chatId,
+            removedUserId: userId,
+            members,
+        };
+    }
 }
 
 export const groupService = new GroupService();

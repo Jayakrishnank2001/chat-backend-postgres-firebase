@@ -14,5 +14,6 @@ router.post("/:chatId/lastseen", messageController.updateLastSeen);
 
 router.post("/group/create", groupController.createGroup);
 router.post("/:chatId/members", groupController.addMembers);
+router.delete("/:chatId/members/:userId", groupController.removeMember);
 
 export default router;

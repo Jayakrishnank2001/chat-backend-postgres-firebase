@@ -56,6 +56,23 @@ export class GroupController {
 
         res.status(200).json({ success: true, data: result });
     }
+
+    async removeMember(req: Request<{ chatId: string; userId: string }>, res: Response): Promise<void> {
+        const { chatId, userId } = req.params;
+        const { requesterId } = (req.body ?? {}) as { requesterId?: unknown };
+
+        if (typeof requesterId !== "string") {
+            res.status(400).json({
+                success: false,
+                message: "Valid requesterId is required",
+            });
+            return;
+        }
+
+        const result = await groupService.removeMember(chatId, requesterId, userId);
+
+        res.status(200).json({ success: true, data: result });
+    }
 }
 
 export const groupController = new GroupController();
