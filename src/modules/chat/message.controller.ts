@@ -1,166 +1,76 @@
-import type { Request, Response, NextFunction } from "express";
-import { sendMessageService, getMessagesService, markMessageReadService, updateLastSeenService } from "./message.service.js";
+import type { Request, Response } from "express";
+import { messageService } from "./message.service.js";
 
-interface SendMessageBody {
-  senderId: string;
-  text: string;
-}
+type ChatParams = { chatId: string };
+type MessageParams = { chatId: string; messageId: string };
 
-export const sendMessage = async (
-  req: Request<{ chatId: string }, unknown, SendMessageBody>,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+
+const badRequest = (res: Response, message: string): void => {
+  res.status(400).json({ success: false, message });
+};
+
+export class MessageController {
+  async sendMessage(req: Request<ChatParams>, res: Response): Promise<void> {
     const { chatId } = req.params;
-    const { senderId, text } = req.body;
+    const { senderId, text } = req.body ?? {};
 
-    if (!senderId || typeof senderId !== "string") {
-      res.status(400).json({
-        success: false,
-        message: "senderId is required",
-      });
-      return;
-    }
+    if (!isNonEmptyString(senderId)) return badRequest(res, "senderId is required");
+    if (!isNonEmptyString(text)) return badRequest(res, "Message text is required");
 
-    if (typeof text !== "string" || !text.trim()) {
-      res.status(400).json({
-        success: false,
-        message: "Message text is required",
-      });
-      return;
-    }
-
-    const message = await sendMessageService({
-      chatId,
-      senderId,
-      text,
-    });
+    const message = await messageService.sendMessage({ chatId, senderId, text });
 
     res.status(201).json({
       success: true,
       message: "Message sent successfully",
       data: message,
     });
-  } catch (error) {
-    next(error);
   }
-};
 
-export const getMessages = async (
-  req: Request<{ chatId: string }>,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
+  async getMessages(req: Request<ChatParams>, res: Response): Promise<void> {
     const { chatId } = req.params;
+    const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
 
-    const limitParam = req.query.limit;
-    const limit = limitParam === undefined ? 50 : Number(limitParam);
-
-    if (
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 100
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Limit must be an integer between 1 and 100",
-      });
-      return;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      return badRequest(res, "Limit must be an integer between 1 and 100");
     }
 
-    const messages = await getMessagesService(chatId, limit);
+    const messages = await messageService.getMessages(chatId, limit);
 
-    res.status(200).json({
-      success: true,
-      data: {
-        messages,
-      },
-    });
-  } catch (error) {
-    next(error);
+    res.status(200).json({ success: true, data: { messages } });
   }
-};
 
-export const markMessageRead = async (
-  req: Request<
-    { chatId: string; messageId: string },
-    unknown,
-    { userId: string }
-  >,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
+  async markMessageRead(req: Request<MessageParams>, res: Response): Promise<void> {
     const { chatId, messageId } = req.params;
-    const { userId } = req.body;
+    const { userId } = req.body ?? {};
 
-    if (typeof userId !== "string" || !userId.trim()) {
-      res.status(400).json({
-        success: false,
-        message: "userId is required",
-      });
-      return;
-    }
+    if (!isNonEmptyString(userId)) return badRequest(res, "userId is required");
 
-    const result = await markMessageReadService(
-      chatId,
-      messageId,
-      userId
-    );
+    const result = await messageService.markMessageRead(chatId, messageId, userId);
 
     res.status(200).json({
       success: true,
       message: "Message marked as read successfully",
       data: result,
     });
-  } catch (error) {
-    next(error);
   }
-};
 
-export const updateLastSeen = async (
-  req: Request<
-    { chatId: string },
-    unknown,
-    { userId: string; messageId: string }
-  >,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
+  async updateLastSeen(req: Request<ChatParams>, res: Response): Promise<void> {
     const { chatId } = req.params;
-    const { userId, messageId } = req.body;
+    const { userId, messageId } = req.body ?? {};
 
-    if (typeof userId !== "string" || !userId.trim()) {
-      res.status(400).json({
-        success: false,
-        message: "userId is required",
-      });
-      return;
-    }
+    if (!isNonEmptyString(userId)) return badRequest(res, "userId is required");
+    if (!isNonEmptyString(messageId)) return badRequest(res, "messageId is required");
 
-    if (typeof messageId !== "string" || !messageId.trim()) {
-      res.status(400).json({
-        success: false,
-        message: "messageId is required",
-      });
-      return;
-    }
-
-    const result = await updateLastSeenService(
-      chatId,
-      userId,
-      messageId
-    );
+    const result = await messageService.updateLastSeen(chatId, userId, messageId);
 
     res.status(200).json({
       success: true,
       message: "Last seen message updated successfully",
       data: result,
     });
-  } catch (error) {
-    next(error);
   }
-};
+}
+
+export const messageController = new MessageController();

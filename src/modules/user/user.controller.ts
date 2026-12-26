@@ -1,23 +1,19 @@
-import type { Request, Response, NextFunction } from "express";
-import { getUserChatsService } from "./user.service.js";
+import type { Request, Response } from "express";
+import { userService } from "./user.service.js";
 
-export const getUserChats = async (
-  req: Request<{ userId: string }>,
-  res: Response,
-  next: NextFunction,
-): Promise<void> => {
-  try {
+type UserParams = { userId: string };
+
+export class UserController {
+  async getUserChats(req: Request<UserParams>, res: Response): Promise<void> {
     const { userId } = req.params;
 
-    const chats = await getUserChatsService(userId);
+    const chats = await userService.getUserChats(userId);
 
     res.status(200).json({
       success: true,
-      data: {
-        chats,
-      },
+      data: { chats },
     });
-  } catch (error) {
-    next(error);
   }
-};
+}
+
+export const userController = new UserController();
