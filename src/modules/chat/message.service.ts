@@ -112,6 +112,78 @@ export class MessageService {
       lastSeen: updated.data()?.lastSeen ?? {},
     };
   }
+
+  async editMessage(chatId: string, messageId: string, senderId: string, text: string) {
+    // Check whether the chat exists
+    const chat = await prisma.chat.findUnique({
+      where: { id: chatId },
+      select: { id: true },
+    });
+
+    if (!chat) {
+      throw createError("Chat not found", 404);
+    }
+
+    // Verify sender is a chat member
+    const membership = await prisma.chatMember.findUnique({
+      where: {
+        chatId_userId: {
+          chatId,
+          userId: senderId,
+        },
+      },
+    });
+
+    if (!membership) {
+      throw createError("Sender is not a member of this chat", 403);
+    }
+
+    // Validate message text
+    const trimmedText = text.trim();
+
+    if (!trimmedText) {
+      throw createError("Message text cannot be empty", 400);
+    }
+
+    // Find the message in Firestore
+    const messageRef = firestore
+      .collection("chats")
+      .doc(chatId)
+      .collection("messages")
+      .doc(messageId);
+
+    const messageSnapshot = await messageRef.get();
+
+    if (!messageSnapshot.exists) {
+      throw createError("Message not found", 404);
+    }
+
+    const messageData = messageSnapshot.data();
+
+    // Verify original sender
+    if (messageData?.senderId !== senderId) {
+      throw createError("You can only edit your own messages", 403);
+    }
+
+    // Update the message
+    await messageRef.update({
+      text: trimmedText,
+      isEdited: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    const updatedMessage = await messageRef.get();
+    const updatedData = updatedMessage.data();
+
+    return {
+      messageId,
+      chatId,
+      senderId,
+      text: updatedData?.text,
+      isEdited: updatedData?.isEdited,
+      updatedAt: updatedData?.updatedAt?.toDate().toISOString(),
+    };
+  }
 }
 
 export const messageService = new MessageService();

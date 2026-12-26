@@ -71,6 +71,19 @@ export class MessageController {
       data: result,
     });
   }
+
+  async editMessage(req: Request<MessageParams>, res: Response): Promise<void> {
+    const { chatId, messageId } = req.params;
+    const { senderId, text } = req.body ?? {};
+
+    if (!isNonEmptyString(senderId) || !isNonEmptyString(text)) {
+      return badRequest(res, "Valid senderId and text are required");
+    }
+
+    const result = await messageService.editMessage(chatId, messageId, senderId, text);
+
+    res.status(200).json({ success: true, data: result });
+  }
 }
 
 export const messageController = new MessageController();
