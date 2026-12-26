@@ -14,7 +14,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Health check
-app.get("/api/health", (_req: Request, res: Response) => {
+app.get(["/", "/api", "/api/health"], (_req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     message: "Chat Backend API is running",
