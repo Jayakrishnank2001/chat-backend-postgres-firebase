@@ -108,3 +108,60 @@ export const getMessagesService = async (
 
   return messages;
 };
+
+export const markMessageReadService = async (
+  chatId: string,
+  messageId: string,
+  userId: string
+) => {
+  // 1. Check whether the chat exists
+  const chat = await prisma.chat.findUnique({
+    where: { id: chatId },
+  });
+
+  if (!chat) {
+    throw createError("Chat not found", 404);
+  }
+
+  // 2. Check whether the user belongs to this chat
+  const membership = await prisma.chatMember.findUnique({
+    where: {
+      chatId_userId: {
+        chatId,
+        userId,
+      },
+    },
+  });
+
+  if (!membership) {
+    throw createError("User is not a member of this chat", 403);
+  }
+
+  // 3. Get the message reference from Firestore
+  const messageRef = firestore
+    .collection("chats")
+    .doc(chatId)
+    .collection("messages")
+    .doc(messageId);
+
+  const messageSnapshot = await messageRef.get();
+
+  if (!messageSnapshot.exists) {
+    throw createError("Message not found", 404);
+  }
+
+  // 4. Add userId to readBy without creating duplicates
+  await messageRef.update({
+    readBy: FieldValue.arrayUnion(userId),
+  });
+
+  // 5. Return updated read receipt
+  const updatedMessage = await messageRef.get();
+  const messageData = updatedMessage.data();
+
+  return {
+    messageId,
+    chatId,
+    readBy: messageData?.readBy ?? [],
+  };
+};

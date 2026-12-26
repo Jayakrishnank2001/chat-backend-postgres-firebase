@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { sendMessageService, getMessagesService } from "./message.service.js";
+import { sendMessageService, getMessagesService, markMessageReadService } from "./message.service.js";
 
 interface SendMessageBody {
   senderId: string;
@@ -77,6 +77,43 @@ export const getMessages = async (
       data: {
         messages,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const markMessageRead = async (
+  req: Request<
+    { chatId: string; messageId: string },
+    unknown,
+    { userId: string }
+  >,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { chatId, messageId } = req.params;
+    const { userId } = req.body;
+
+    if (typeof userId !== "string" || !userId.trim()) {
+      res.status(400).json({
+        success: false,
+        message: "userId is required",
+      });
+      return;
+    }
+
+    const result = await markMessageReadService(
+      chatId,
+      messageId,
+      userId
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Message marked as read successfully",
+      data: result,
     });
   } catch (error) {
     next(error);
