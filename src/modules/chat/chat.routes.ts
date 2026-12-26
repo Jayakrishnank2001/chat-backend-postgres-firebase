@@ -1,13 +1,17 @@
 import { Router } from "express";
 import { chatController } from "./chat.controller.js";
-import { sendMessage, getMessages, markMessageRead, updateLastSeen } from "./message.controller.js";
+import { messageController } from "./message.controller.js";
+import { groupController } from "./group.controller.js";
 
 const router = Router();
 
 router.post("/create", chatController.createOrGetChat);
-router.post("/:chatId/message/send", sendMessage);
-router.get("/:chatId/messages", getMessages);
-router.post("/:chatId/message/:messageId/read", markMessageRead);
-router.post("/:chatId/lastseen", updateLastSeen);
+
+router.post("/:chatId/message/send", messageController.sendMessage);
+router.get("/:chatId/messages", messageController.getMessages);
+router.post("/:chatId/message/:messageId/read", messageController.markMessageRead);
+router.post("/:chatId/lastseen", messageController.updateLastSeen);
+
+router.post("/group/create", groupController.createGroup);
 
 export default router;
